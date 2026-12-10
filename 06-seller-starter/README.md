@@ -9,7 +9,7 @@ AI-reviewed, fuzzed, scanned; not a third-party audit.
 ```bash
 cp -r 06-seller-starter my-seller && cd my-seller
 npm install
-npx aethel-verify keygen --out seed.txt          # your seller identity (prints the public key only)
+npx aethel-verify keygen --out seed.txt          # your seller identity (prints the namespace; add --print-public-key for the key)
 npx aethel-verify wallet new --out wallet.key    # a test wallet (prints the address and the faucet)
 npx aethel-verify wallet balance --address 0x... # fund it with test USDC from the faucet it printed
 cp .dev.vars.example .dev.vars                   # paste the two file contents into it
@@ -28,6 +28,13 @@ accepts nobody. A delegation an agent signs for itself names the agent's own key
 
 `MODE = "log"` serves every request and reports the decision in an `aethel-verify` header. Once the decisions look right,
 set `MODE = "require"` in `wrangler.toml`: a request the check does not approve then gets 401, 403, 429 or 503.
+
+## If the service cannot answer
+
+The package default is `offline: "open"`: when the service is unreachable, errors, or the payer fails, a request that passes your
+own free offline check is served unpaid, without the running total or service-held revocations. The `aethel-verify` header then
+says `source=offline-fallback`; `source=live` means the service answered. To refuse instead, add `offline: "closed"` to the
+options in `src/index.js`; those requests get 503 `VerifyUnavailable`.
 
 ## What CI here covers
 
