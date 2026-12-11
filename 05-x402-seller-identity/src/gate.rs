@@ -10,15 +10,15 @@
 //! - `Aethel-Login`: a `LoginProof` from the agent, bound to this request with
 //!   `Holder::login_for_request`.
 //! - `Aethel-Delegation`: a `Delegation` from the owner (principal) to the agent.
-//! - `Aethel-Approval` (only above the delegation's approval threshold): a
-//!   `StepUpProof` from the owner, made with `Holder::approve` for this request.
+//! - `Aethel-Approval` (only above the delegation's approval threshold): an
+//!   `Approval` from the owner, made with `Holder::approve` for this request.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use aethel_auth::{
-    authorise, check_approval, verify_login_for_request, verify_revocation, AuthError, Delegation,
-    InMemoryNonceStore, LoginProof, Revocation, StepUpProof, VerifyParams,
+    authorise, check_approval, ml_dsa_half, verify_login_for_request, verify_revocation, Approval,
+    AuthError, Delegation, InMemoryNonceStore, LoginProof, Revocation, VerifyParams,
 };
 use axum::body::{to_bytes, Body};
 use axum::extract::{Json, Request, State};
@@ -53,7 +53,9 @@ pub struct Policy {
     /// Owner (principal) keys this seller has enrolled. The seller's own list,
     /// passed to `authorise` as the principals it recognises.
     pub owners: Arc<Vec<Vec<u8>>>,
-    /// Keys the seller holds a verified revocation for, passed to `authorise`.
+    /// ML-DSA halves of keys the seller holds a verified revocation for,
+    /// passed to `authorise`. Stored as `ml_dsa_half(&subject_key)` so
+    /// aethel-auth's `RevokedKeys` for `HashSet<Vec<u8>>` finds them.
     pub revoked: Arc<Mutex<HashSet<Vec<u8>>>>,
     /// Keys allowed to revoke someone else's key here (`RevokedBy::Authority`).
     pub authorities: Arc<Vec<Vec<u8>>>,
@@ -165,45 +167,62 @@ pub async fn check(p: &Policy, req: &Parts, body: &[u8]) -> Result<Caller, Refus
         expected_audience: &p.audience,
         now,
         max_age_secs: p.max_proof_age_secs,
+        require_hybrid: false,
     };
-    let who = verify_login_for_request(&proof, params, &digest, p.nonces.as_ref())
+    // Snapshot so we do not hold the Mutex across await. Empty revoked-
+    // delegations set: this example's POST /aethel/revocations accepts key
+    // revocations only, not per-delegation ones.
+    let revoked = p.revoked.lock().unwrap().clone();
+    let revoked_delegations: &[[u8; 32]] = &[];
+    let who = verify_login_for_request(&proof, params, &digest, &revoked, p.nonces.as_ref())
         .await
         .map_err(from_auth)?;
 
     // 2. The owner's delegation covers this agent, action and amount. aethel-auth
     // checks the owner is one this seller enrolled and that neither key is
     // revoked here. A paid route always has an amount, so it is always Some.
-    let obligations = {
-        let revoked = p.revoked.lock().unwrap();
-        authorise(
-            &delegation,
-            &p.audience,
-            &p.owners,
-            &*revoked,
-            &who.public_key,
-            &p.price.action,
-            Some(p.price.amount),
-            now,
-        )
-        .map_err(from_auth)?
-    };
+    let obligations = authorise(
+        &delegation,
+        &p.audience,
+        &p.owners,
+        &revoked,
+        revoked_delegations,
+        &who.public_key,
+        &p.price.action,
+        Some(p.price.amount),
+        now,
+        false,
+    )
+    .map_err(from_auth)?;
 
     // 3. What authorise leaves to the seller: the owner's approval, then the running total.
     if obligations.human_approval_required {
-        let step_up: StepUpProof = serde_json::from_str(
+        let approval: Approval = serde_json::from_str(
             header(APPROVAL_HEADER).ok_or(deny("needs the owner's approval"))?,
         )
         .map_err(|_| deny("bad Aethel-Approval"))?;
-        // Verifies the owner signed approval_digest(delegation, this request's digest).
-        check_approval(&delegation, &step_up, params, &digest, p.nonces.as_ref())
-            .await
-            .map_err(|e| {
-                if e.is_rejection() {
-                    deny("owner approval invalid")
-                } else {
-                    from_auth(e)
-                }
-            })?;
+        // Verifies the owner (or a named approver) signed this request, action
+        // and amount under this delegation.
+        check_approval(
+            &delegation,
+            &approval,
+            params,
+            &p.owners,
+            &revoked,
+            revoked_delegations,
+            &digest,
+            &p.price.action,
+            p.price.amount,
+            p.nonces.as_ref(),
+        )
+        .await
+        .map_err(|e| {
+            if e.is_rejection() {
+                deny("owner approval invalid")
+            } else {
+                from_auth(e)
+            }
+        })?;
     }
     let id = delegation.id();
     if let Some(ceiling) = obligations.cumulative_ceiling {
@@ -229,10 +248,13 @@ pub async fn check(p: &Policy, req: &Parts, body: &[u8]) -> Result<Caller, Refus
     })
 }
 
-/// A revocation sent to the seller. Verified, then remembered.
+/// A revocation sent to the seller. Verified, then remembered by ML-DSA half.
 pub fn accept_revocation(p: &Policy, r: &Revocation) -> Result<(), AuthError> {
-    verify_revocation(r, &p.audience, &p.authorities)?;
-    p.revoked.lock().unwrap().insert(r.subject_key.clone());
+    verify_revocation(r, &p.audience, &p.authorities, false)?;
+    p.revoked
+        .lock()
+        .unwrap()
+        .insert(ml_dsa_half(&r.subject_key).to_vec());
     Ok(())
 }
 

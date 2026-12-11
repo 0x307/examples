@@ -38,10 +38,9 @@ decoders. Do not use it as an interop default.
 enforces your spend policy; you supply the secp256k1 signer. Example 04
 implements one with `k256` so it actually runs.
 
-**Keep `aethel-core` and `aethel-vault` in step.** `Identity` crosses between
-them, so they must share one `aethel-core`: today that is `aethel-core 0.8`
-with `aethel-vault 0.4`. Example 05 stays on `aethel-core 0.7`, which
-`aethel-auth 0.2` is built on.
+**Keep `aethel-core`, `aethel-vault` and `aethel-auth` in step.** `Identity`
+crosses between them, so they must share one `aethel-core`: today that is
+`aethel-core 0.8` with `aethel-vault 0.4` and `aethel-auth 0.5`.
 
 ## Links
 

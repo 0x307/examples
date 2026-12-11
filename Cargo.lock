@@ -23,30 +23,15 @@ dependencies = [
 
 [[package]]
 name = "aethel-auth"
-version = "0.2.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "290d8a65af0a1d7f59bc9f955148747004335389c80ae0853113d275602f4faa"
+checksum = "e1ef085acd545a22ed1e10391fab6c6b2e3c1e560d723c2e5307d12d75c0ff78"
 dependencies = [
- "aethel-core 0.7.5",
+ "aethel-core",
  "ctutils",
  "serde",
  "sha3 0.10.9",
  "subtle",
-]
-
-[[package]]
-name = "aethel-core"
-version = "0.7.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b45059c336f9771bd9b5c25b571711951b80b41ad11f0979d65660ebbf7aff14"
-dependencies = [
- "cc",
- "chacha20poly1305",
- "pqc-sig 0.5.1",
- "rand_core 0.6.4",
- "serde",
- "sha3 0.10.9",
- "zeroize",
 ]
 
 [[package]]
@@ -57,7 +42,7 @@ checksum = "9e05233d7b6a30b78b5d3a5e5141fad30e0e2ae6124dfb6079055dab18790e04"
 dependencies = [
  "chacha20poly1305",
  "ml-dsa",
- "pqc-sig 0.6.0",
+ "pqc-sig",
  "rand_core 0.6.4",
  "serde",
  "sha3 0.10.9",
@@ -66,12 +51,12 @@ dependencies = [
 
 [[package]]
 name = "aethel-sdk"
-version = "0.9.3"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d8893707cf5acb4d56c92ba601e9170269f796e0b2c8687a2830890b450d160"
+checksum = "1209a0065169c9237c9e707b6d8b3239397350db5403ed58693ddbf50dfa1508"
 dependencies = [
  "getrandom 0.2.17",
- "pqc-sig 0.5.1",
+ "pqc-sig",
  "sha2 0.10.9",
  "subtle",
  "wasmtime",
@@ -84,7 +69,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "672fd385fb8318c936abfc7cb2ecd45e83774b0ee396899638c422e20a5133fe"
 dependencies = [
- "aethel-core 0.8.0",
+ "aethel-core",
  "bincode",
  "ctutils",
  "prost-build",
@@ -1475,7 +1460,7 @@ dependencies = [
 name = "ex01-pqc-digital-signatures"
 version = "0.1.0"
 dependencies = [
- "pqc-sig 0.6.0",
+ "pqc-sig",
  "rand 0.8.8",
 ]
 
@@ -1498,7 +1483,7 @@ dependencies = [
 name = "ex04-x402-vault-micropayments"
 version = "0.1.0"
 dependencies = [
- "aethel-core 0.8.0",
+ "aethel-core",
  "aethel-vault",
  "k256",
  "rand 0.8.8",
@@ -1510,7 +1495,7 @@ name = "ex05-x402-seller-identity"
 version = "0.1.0"
 dependencies = [
  "aethel-auth",
- "aethel-core 0.7.5",
+ "aethel-core",
  "axum",
  "serde_json",
  "sha2 0.10.9",
@@ -2829,24 +2814,6 @@ dependencies = [
  "sha3 0.10.9",
  "thiserror",
  "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "pqc-sig"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0a8d8b39516b0e6a22df69072fe0eddfa72cceb3f9d2fdad51611bfcde5e19d"
-dependencies = [
- "base64ct",
- "bs58",
- "ctutils",
- "ml-dsa",
- "rand_core 0.6.4",
- "serde",
- "serde_json",
- "subtle",
- "thiserror",
  "zeroize",
 ]
 

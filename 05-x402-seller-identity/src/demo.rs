@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use aethel_auth::{Bounds, Delegation, Holder, InMemoryNonceStore, LoginProof, StepUpProof};
+use aethel_auth::{Approval, Bounds, Delegation, Holder, InMemoryNonceStore, LoginProof};
 use aethel_core::signing::Identity;
 use axum::body::Body;
 use axum::http::{Request, Response};
@@ -212,6 +212,7 @@ pub fn bounds(max_per_invocation: Option<u128>) -> Bounds {
         max_total: Some(PRICE * 3),
         window_secs: Some(86_400),
         approval_required_above: Some(PRICE * 10),
+        approvers: Vec::new(),
     }
 }
 
@@ -232,14 +233,9 @@ pub fn proof_for(agent: &Identity, pay: &str, nonce: u8) -> LoginProof {
 }
 
 /// The owner approves one request under one delegation.
-pub fn approval_for(
-    owner: &Identity,
-    delegation: &Delegation,
-    pay: &str,
-    nonce: u8,
-) -> StepUpProof {
+pub fn approval_for(owner: &Identity, delegation: &Delegation, pay: &str, nonce: u8) -> Approval {
     let digest = request_digest("GET", "/premium", b"", pay.as_bytes());
-    Holder::new(owner, AUD).approve(delegation, &digest, [nonce; 32], NOW - 1, 60)
+    Holder::new(owner, AUD).approve(delegation, &digest, ACTION, PRICE, [nonce; 32], NOW - 1, 60)
 }
 
 /// A request to the paid route. Every part is optional so tests can leave one out.
@@ -247,7 +243,7 @@ pub fn request(
     pay: Option<&str>,
     proof: Option<&LoginProof>,
     delegation: Option<&Delegation>,
-    approval: Option<&StepUpProof>,
+    approval: Option<&Approval>,
 ) -> Request<Body> {
     let mut b = Request::get("/premium");
     if let Some(pay) = pay {

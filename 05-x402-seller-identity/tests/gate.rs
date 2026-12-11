@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use aethel_auth::{authorise, revoke_as_authority, AuthError, Delegation, Holder};
 use aethel_core::signing::Identity;
 use ex05_x402_seller_identity::demo::*;
+use ex05_x402_seller_identity::gate::request_digest;
 
 fn key(seed: u8) -> Identity {
     Identity::generate(&[seed; 32]).expect("32 bytes of entropy")
@@ -364,7 +365,7 @@ async fn settle_before_execution_charges_a_refused_agent() {
     assert_eq!(s.settles(), 1);
 }
 
-// ---- what aethel-auth 0.2 refuses by itself ----
+// ---- what aethel-auth refuses by itself ----
 // The gate passes these inputs straight through; these tests show the crate,
 // not the gate, is what refuses them.
 
@@ -374,13 +375,26 @@ fn authorise_refuses_no_amount_under_a_bounded_delegation() {
     let d = delegate(&p, bounds(Some(PRICE)));
     let owners = vec![p.owner.public_key()];
     let none: &[Vec<u8>] = &[];
+    let none_dels: &[[u8; 32]] = &[];
     let agent = p.agent.public_key();
     assert_eq!(
-        authorise(&d, AUD, &owners, none, &agent, ACTION, None, NOW).unwrap_err(),
+        authorise(&d, AUD, &owners, none, none_dels, &agent, ACTION, None, NOW, false).unwrap_err(),
         AuthError::NotDelegated
     );
     // Control: the same call with the price passes.
-    assert!(authorise(&d, AUD, &owners, none, &agent, ACTION, Some(PRICE), NOW).is_ok());
+    assert!(authorise(
+        &d,
+        AUD,
+        &owners,
+        none,
+        none_dels,
+        &agent,
+        ACTION,
+        Some(PRICE),
+        NOW,
+        false
+    )
+    .is_ok());
 }
 
 #[test]
@@ -388,17 +402,42 @@ fn authorise_refuses_a_revoked_owner_or_agent() {
     let p = Parties::new();
     let d = delegate(&p, bounds(Some(PRICE)));
     let owners = vec![p.owner.public_key()];
+    let none_dels: &[[u8; 32]] = &[];
     let agent = p.agent.public_key();
     for revoked_key in [p.agent.public_key(), p.owner.public_key()] {
         let revoked = HashSet::from([revoked_key]);
         assert_eq!(
-            authorise(&d, AUD, &owners, &revoked, &agent, ACTION, Some(PRICE), NOW).unwrap_err(),
+            authorise(
+                &d,
+                AUD,
+                &owners,
+                &revoked,
+                none_dels,
+                &agent,
+                ACTION,
+                Some(PRICE),
+                NOW,
+                false
+            )
+            .unwrap_err(),
             AuthError::Revoked
         );
     }
     // Control: an unrelated revoked key changes nothing.
     let revoked = HashSet::from([key(9).public_key()]);
-    assert!(authorise(&d, AUD, &owners, &revoked, &agent, ACTION, Some(PRICE), NOW).is_ok());
+    assert!(authorise(
+        &d,
+        AUD,
+        &owners,
+        &revoked,
+        none_dels,
+        &agent,
+        ACTION,
+        Some(PRICE),
+        NOW,
+        false
+    )
+    .is_ok());
 }
 
 #[test]
@@ -406,10 +445,47 @@ fn authorise_refuses_an_owner_the_seller_does_not_recognise() {
     let p = Parties::new();
     let d = delegate(&p, bounds(Some(PRICE)));
     let none: &[Vec<u8>] = &[];
+    let none_dels: &[[u8; 32]] = &[];
     let agent = p.agent.public_key();
     let others = vec![p.authority.public_key()];
     assert_eq!(
-        authorise(&d, AUD, &others, none, &agent, ACTION, Some(PRICE), NOW).unwrap_err(),
+        authorise(
+            &d,
+            AUD,
+            &others,
+            none,
+            none_dels,
+            &agent,
+            ACTION,
+            Some(PRICE),
+            NOW,
+            false
+        )
+        .unwrap_err(),
         AuthError::NotAuthorised
     );
+}
+
+/// An approval names the action and the amount. One for a smaller amount does
+/// not cover the price, even for the same payment and delegation.
+#[tokio::test]
+async fn approval_for_a_smaller_amount_is_refused() {
+    let p = Parties::new();
+    let s = seller(&p, false);
+    let d = needs_approval(&p, NOW - 60);
+    let pay = payment_header(1);
+    let digest = request_digest("GET", "/premium", b"", pay.as_bytes());
+    let a =
+        Holder::new(&p.owner, AUD).approve(&d, &digest, ACTION, PRICE - 1, [100; 32], NOW - 1, 60);
+    refused(
+        s.send(request(
+            Some(&pay),
+            Some(&proof_for(&p.agent, &pay, 1)),
+            Some(&d),
+            Some(&a),
+        ))
+        .await,
+        "owner approval invalid",
+    );
+    assert_eq!(s.settles(), 0);
 }
