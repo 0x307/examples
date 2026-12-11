@@ -7,5 +7,6 @@ repository.workspace = true
 publish              = false
 
 [dependencies]
-pqc-kem = { workspace = true }
+# X25519 hybrid is opt-in from pqc-kem 0.4.
+pqc-kem = { workspace = true, features = ["hybrid"] }
 rand    = { workspace = true }

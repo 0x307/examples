@@ -10,7 +10,8 @@ publish              = false
 # The seller (src/gate.rs) uses only aethel-auth's verifier API. `holder` is on
 # because the demo also plays the owner and the agent, who sign.
 aethel-auth = { workspace = true, features = ["holder"] }
-aethel-core = { workspace = true }
+# Not the workspace version: aethel-auth 0.2 is built on aethel-core 0.7.
+aethel-core = "0.7.5"
 
 x402-axum  = "2.0.2"
 x402-types = "2.0.2"
