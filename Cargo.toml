@@ -19,13 +19,13 @@ publish    = false
 # `cargo add`. If a release breaks an example, CI fails here first.
 pqc-sig      = "0.6.0"
 pqc-kem      = "0.4.0"
-aethel-sdk   = "0.9.3"
+aethel-sdk   = "0.10.0"
 aethel-vault = "0.4.0"
-aethel-auth  = "0.2.0"
+aethel-auth  = "0.5.0"
 rand         = "0.8"
 
-# Must be the aethel-core that aethel-vault uses: `Identity` crosses between
-# them, and two copies in the graph stop it unifying. aethel-vault 0.4 uses
-# 0.8. (aethel-sdk runs aethel-core as an embedded component, so it is not
-# part of this constraint. Example 05 pins 0.7 for aethel-auth 0.2.)
+# Must be the aethel-core that aethel-vault and aethel-auth use: `Identity`
+# crosses between them, and two copies in the graph stop it unifying.
+# aethel-vault 0.4 and aethel-auth 0.5 both use 0.8. (aethel-sdk runs
+# aethel-core as an embedded component, so it is not part of this constraint.)
 aethel-core  = "0.8.0"

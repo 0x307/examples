@@ -22,7 +22,9 @@ serving it.
 
 Keys are ML-DSA-65 (FIPS 204). The owner and the agent hold their own keys,
 and the seller verifies from public bytes alone. 0x307 never holds your keys
-or your identity, and no 0x307 service is in this flow.
+or your identity, and no 0x307 service is in this flow. A seller can require
+hybrid (`ML-DSA-65-ES256`) signatures via aethel-auth's `hybrid` feature and
+`require_hybrid: true`; this example does not.
 
 ## Where the check sits
 
@@ -77,13 +79,15 @@ that revokes its own key ends every delegation it gave at this seller.
   raise it.
 - **No key rotation.** aethel-auth has succession statements; this example
   doesn't use them.
+- **No per-delegation revocations.** `authorise` and `check_approval` take a
+  revoked-delegations set; this example passes an empty one. `POST
+  /aethel/revocations` still accepts key revocations only.
 - **The payment isn't tied to the owner's wallet.** The proof binds the agent's
   identity to this payment header, not to the paying address.
 
 ## Status
 
-**Not independently audited.** aethel-auth is a Preview crate, and its 0.2.0
-API came out of an internal review of 0.1.0. Read the
+**Not independently audited.** aethel-auth is a Preview crate. Read the
 [aethel-auth docs](https://docs.rs/aethel-auth) for what it does and doesn't
-cover. Built against `aethel-auth 0.2.0`, `aethel-core 0.7.5` and
+cover. Built against `aethel-auth 0.5.0`, `aethel-core 0.8.0` and
 `x402-axum 2.0.2`, as pinned in this repository's `Cargo.lock`.
