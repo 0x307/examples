@@ -25,10 +25,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Recipient side: recovers the identical secret.
     let recipient_secret = recipient.decapsulate(&ciphertext)?;
-    assert_eq!(sender_secret.bytes, recipient_secret.bytes);
+    assert_eq!(sender_secret.as_bytes(), recipient_secret.as_bytes());
     println!(
         "shared secret: {:>3} bytes, both sides agree",
-        sender_secret.bytes.len()
+        sender_secret.as_bytes().len()
     );
 
     // Encapsulating again produces a different secret and a different
@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // this is what makes it safe to publish one KEM public key forever.
     let (ct2, secret2) = MlKem768Keypair::encapsulate(&mut OsRng, &public_key)?;
     assert_ne!(ciphertext.bytes, ct2.bytes);
-    assert_ne!(sender_secret.bytes, secret2.bytes);
+    assert_ne!(sender_secret.as_bytes(), secret2.as_bytes());
     println!("re-encapsulation: fresh secret, as expected");
 
     // ── Hybrid: X25519 + ML-KEM-768 ──────────────────────────────────────
@@ -52,10 +52,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (hybrid_ct, hybrid_sender) = HybridKemKeypair::encapsulate_to(&mut OsRng, &hybrid_pk)?;
     let hybrid_recipient = hybrid.decapsulate(&hybrid_ct)?;
 
-    assert_eq!(hybrid_sender.bytes, hybrid_recipient.bytes);
+    assert_eq!(hybrid_sender.as_bytes(), hybrid_recipient.as_bytes());
     println!(
         "shared secret: {:>3} bytes, HKDF-SHA256 over both halves",
-        hybrid_sender.bytes.len()
+        hybrid_sender.as_bytes().len()
     );
 
     Ok(())
