@@ -6,6 +6,8 @@ members = [
     "03-anonymous-agent-identity",
     "04-x402-vault-micropayments",
     "05-x402-seller-identity",
+    "07-pqc-encrypted-objects",
+    "08-atomic-checkpoint-store",
 ]
 
 [workspace.package]
@@ -17,11 +19,13 @@ publish    = false
 [workspace.dependencies]
 # Every example pins the exact published version a reader gets from
 # `cargo add`. If a release breaks an example, CI fails here first.
-pqc-sig      = "0.6.0"
-pqc-kem      = "0.4.0"
+pqc-sig      = "0.6.1"
+pqc-kem      = "0.4.1"
 aethel-sdk   = "0.10.0"
-aethel-vault = "0.4.0"
-aethel-auth  = "0.5.0"
+aethel-vault = "0.4.1"
+aethel-auth  = "0.5.1"
+pqc-qobj     = "0.2.3"
+witan-store  = "0.1.0"
 rand         = "0.8"
 
 # Must be the aethel-core that aethel-vault and aethel-auth use: `Identity`

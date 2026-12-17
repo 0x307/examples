@@ -25,6 +25,8 @@ cargo run -p ex01-pqc-digital-signatures
 | [04](04-x402-vault-micropayments) | `aethel-vault` | Policy-gated EIP-3009 / x402 USDC authorization with a real `k256` signer |
 | [05](05-x402-seller-identity) | `aethel-auth` | An x402-axum seller that checks the agent's delegation from its owner, and refuses before it serves or charges |
 | [06](06-seller-starter) | `@0x307/aethel-verify` | A Cloudflare Worker seller that checks agents with Aethel Verify and pays per check (Base Sepolia testnet) |
+| [07](07-pqc-encrypted-objects) | `pqc-qobj` | Seal bytes into a QOBJ container for an ML-KEM-1024 recipient; a wrong path or wrong key does not open it |
+| [08](08-atomic-checkpoint-store) | `witan-store` | A checkpoint and its records commit atomically; a commit against a stale revision is refused |
 
 ## What these crates are and are not
 
@@ -52,12 +54,17 @@ crosses between them, so they must share one `aethel-core`: today that is
   [aethel-sdk](https://crates.io/crates/aethel-sdk) ·
   [aethel-vault](https://crates.io/crates/aethel-vault) ·
   [aethel-auth](https://crates.io/crates/aethel-auth) ·
-  [pqc-privacy](https://crates.io/crates/pqc-privacy)
+  [pqc-qobj](https://crates.io/crates/pqc-qobj) ·
+  [witan-store](https://crates.io/crates/witan-store) ·
+  [pqc-privacy](https://crates.io/crates/pqc-privacy) ·
+  [all 20 crates](https://0x307.com/crates)
 * API docs: [docs.rs/pqc-sig](https://docs.rs/pqc-sig) ·
   [docs.rs/pqc-kem](https://docs.rs/pqc-kem) ·
   [docs.rs/aethel-sdk](https://docs.rs/aethel-sdk) ·
   [docs.rs/aethel-vault](https://docs.rs/aethel-vault) ·
-  [docs.rs/aethel-auth](https://docs.rs/aethel-auth)
+  [docs.rs/aethel-auth](https://docs.rs/aethel-auth) ·
+  [docs.rs/pqc-qobj](https://docs.rs/pqc-qobj) ·
+  [docs.rs/witan-store](https://docs.rs/witan-store)
 * Questions, bugs, or something that does not run: open an issue, or
   hello@0x307.com
 
