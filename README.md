@@ -1,5 +1,7 @@
 # 0x307 examples
 
+Part of the [Hx4 Open-Source Primitives](https://0x307.com/crates), memory-safe Rust and WebAssembly cryptography built by 0x307.
+
 Runnable reference implementations for the 0x307 post-quantum crates. Every
 example in this repository is compiled and executed by CI on every push — if
 a published release breaks one, the build goes red before a reader finds out.
